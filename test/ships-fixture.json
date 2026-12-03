@@ -1,0 +1,59 @@
+{
+ "ships": {
+  "131": {
+   "api_id": 131,
+   "api_name": "大和",
+   "api_aftershipid": "136"
+  },
+  "136": {
+   "api_id": 136,
+   "api_name": "大和改",
+   "api_aftershipid": "911"
+  },
+  "911": {
+   "api_id": 911,
+   "api_name": "大和改二",
+   "api_aftershipid": "916"
+  },
+  "916": {
+   "api_id": 916,
+   "api_name": "大和改二重",
+   "api_aftershipid": "911"
+  },
+  "9": {
+   "api_id": 9,
+   "api_name": "吹雪",
+   "api_aftershipid": "201"
+  },
+  "201": {
+   "api_id": 201,
+   "api_name": "吹雪改",
+   "api_aftershipid": "426"
+  },
+  "426": {
+   "api_id": 426,
+   "api_name": "吹雪改二",
+   "api_aftershipid": "1035"
+  },
+  "1035": {
+   "api_id": 1035,
+   "api_name": "吹雪改三",
+   "api_aftershipid": "1040"
+  },
+  "149": {
+   "api_id": 149,
+   "api_name": "金剛改二",
+   "api_aftershipid": "591"
+  },
+  "209": {
+   "api_id": 209,
+   "api_name": "金剛改",
+   "api_aftershipid": "149"
+  },
+  "592": {
+   "api_id": 592,
+   "api_name": "比叡改二丙",
+   "api_aftershipid": "0"
+  }
+ }
+}
