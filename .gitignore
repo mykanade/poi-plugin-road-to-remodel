@@ -1,0 +1,25 @@
+node_modules/
+*.tgz
+
+# 构建产物（npm pack / prepack 会自动重新生成）
+index.es
+index.es.map
+# 旧产物：已改名为 index.es，留着不上传
+index.js
+index.js.map
+
+# 测试的中间产物与截图
+test/*.cjs
+test/preview.html
+test/settings.html
+test/extra.html
+test/*.png
+
+# 数据管线的中间文件（tools/refresh.sh 会重新生成）
+tools/_data/
+tools/data-report.txt
+tools/source-report.txt
+
+# 开发日志与给 AI 的上下文摘要：只留在本地和安装包里，不进公开仓库
+CHANGES-*.md
+CODEBUDDY.md
