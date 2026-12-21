@@ -46,7 +46,18 @@ clearCache()
 const BASE = clone(getData())
 const BASE_FETCHED = BASE.remodelwiki._meta.fetched
 
-function makeBundle(mutate, fetched = '2026-12-21T02:03:58Z', builtAt = '2026-12-21T02:04:11Z') {
+/* 测试包的时间戳必须晚于内置数据的 fetched——CI 刚刷完数据时内置 fetched 就是
+   「刚刚」，写死 2026-12 的日期会变成比内置旧、被判 latest。所以统一相对内置时间往后推。 */
+const DAY_MS = 86400000
+function afterBase(days) {
+  return new Date(Date.parse(BASE_FETCHED) + days * DAY_MS).toISOString().replace(/\.\d{3}Z$/, 'Z')
+}
+const T1 = afterBase(1)
+const T2 = afterBase(2)
+const T3 = afterBase(3)
+const T4 = afterBase(4)
+
+function makeBundle(mutate, fetched = T1, builtAt = T1) {
   const tables = clone(BASE)
   const bundle = { schema: DATA_SCHEMA, builtAt, tables }
   tables.remodelwiki._meta.fetched = fetched
@@ -90,7 +101,7 @@ reject('ships 条数过少', (b) => {
   for (const k of keys) ships[k] = rw.ships[k]
   rw.ships = ships
   rw._meta.entries = 10
-}, '2026-12-21T02:03:58Z')
+}, T1)
 reject('entries 与条数不一致', (b) => (b.tables.remodelwiki._meta.entries = 1))
 reject('行字段越界', (b) => {
   b.tables.remodelwiki.ships[Object.keys(b.tables.remodelwiki.ships)[0]].steel = -1
@@ -152,11 +163,11 @@ const unsub = subscribeData(() => {
 const v0 = dataVersion()
 
 const b1 = makeBundle(addTestShip)
-b1.tables.remodelwiki._meta.fetched = '2026-12-22T00:00:00Z'
-b1.builtAt = '2026-12-22T00:01:00Z'
+b1.tables.remodelwiki._meta.fetched = T2
+b1.builtAt = T2
 assert.strictEqual(saveBundle(b1).ok, true)
 assert.strictEqual(dataSource().kind, 'cache')
-assert.strictEqual(dataSource().builtAt, '2026-12-22T00:01:00Z')
+assert.strictEqual(dataSource().builtAt, T2)
 assert.strictEqual(getData().remodelwiki.ships['7777'].level, 99)
 assert.ok(dataVersion() > v0, '换数据后版本号必须增加')
 assert.ok(bumpCount >= 1, '订阅方应收到通知')
@@ -164,7 +175,7 @@ assert.strictEqual(equipCN(999999), '测试装备', '装备名取当前数据')
 assert.ok(searchEquip('测试装备').some((e) => e.id === 999999), '搜索索引应随数据版本重建')
 
 // 数据日期与 wikiDataMeta 跟着当前数据走
-const d = new Date('2026-12-22T00:00:00Z')
+const d = new Date(T2)
 const expectDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 assert.strictEqual(wikiDataMeta().date, expectDate)
 assert.strictEqual(wikiDataMeta().entries, Object.keys(getData().remodelwiki.ships).length)
@@ -188,8 +199,8 @@ const fakeShips = {
 assert.strictEqual(equipSources(999999, fakeShips, []).length, 1)
 const b2 = clone(b1)
 b2.tables.rewards['8888'] = { i: [888888] }
-b2.tables.remodelwiki._meta.fetched = '2026-12-23T00:00:00Z'
-b2.builtAt = '2026-12-23T00:01:00Z'
+b2.tables.remodelwiki._meta.fetched = T3
+b2.builtAt = T3
 assert.strictEqual(saveBundle(b2).ok, true)
 assert.strictEqual(equipSources(999999, fakeShips, []).length, 0, '旧装备来源不应残留')
 assert.strictEqual(equipSources(888888, fakeShips, []).length, 1, '新装备来源要生效')
@@ -198,12 +209,12 @@ assert.strictEqual(equipSources(888888, fakeShips, []).length, 1, '新装备来�
 {
   const verBefore = dataVersion()
   const rawBefore = mem.get(DATA_CACHE_KEY)
-  const old = clone(b1) // fetched 12-22，比当前生效的 b2（12-23）旧
+  const old = clone(b1) // fetched 比当前生效的 b2 旧一天（T2 < T3）
   old.tables.rewards['8888'] = { i: [999999] }
   const down = saveBundle(old)
   assert.strictEqual(down.ok, false, '比当前数据旧的数据包必须被拒绝')
   assert.ok(down.errors.length > 0)
-  assert.strictEqual(dataSource().builtAt, '2026-12-23T00:01:00Z', '拒绝后仍用当前数据')
+  assert.strictEqual(dataSource().builtAt, T3, '拒绝后仍用当前数据')
   assert.strictEqual(dataVersion(), verBefore, '拒绝不触发版本变化')
   assert.strictEqual(mem.get(DATA_CACHE_KEY), rawBefore, '拒绝不写缓存')
 }
@@ -236,7 +247,7 @@ reset()
 
 reset()
 {
-  const stale = makeBundle(addTestShip, '2026-11-01T00:00:00Z', '2026-11-01T00:00:05Z')
+  const stale = makeBundle(addTestShip, '2000-01-01T00:00:00Z', '2000-01-01T00:00:05Z')
   mem.set(DATA_CACHE_KEY, JSON.stringify(stale))
   reloadCache()
   assert.strictEqual(dataSource().kind, 'builtin', '比内置数据旧的缓存应被忽略')
@@ -251,14 +262,14 @@ reset()
     b.tables.remodelwiki.ships['6666'] = { fromId: 6666, toId: 7777, level: 88, steel: 10, ammo: 20 }
     b.tables.remodelwiki._meta.entries = Object.keys(b.tables.remodelwiki.ships).length
   })
-  newer.tables.remodelwiki._meta.fetched = '2026-12-24T00:00:00Z'
-  newer.builtAt = '2026-12-24T00:01:00Z'
+  newer.tables.remodelwiki._meta.fetched = T4
+  newer.builtAt = T4
   mem.set(DATA_CACHE_KEY, JSON.stringify(newer))
   assert.ok(storageHandlers.length > 0, '应已绑定 storage 事件')
   const before = dataVersion()
   for (const fn of storageHandlers) fn({ key: DATA_CACHE_KEY })
   assert.strictEqual(dataSource().kind, 'cache')
-  assert.strictEqual(dataSource().builtAt, '2026-12-24T00:01:00Z')
+  assert.strictEqual(dataSource().builtAt, T4)
   assert.ok(getData().remodelwiki.ships['6666'], '另一窗口写入的数据应在本窗口生效')
   assert.ok(dataVersion() > before)
 }
