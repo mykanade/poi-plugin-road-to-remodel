@@ -19,6 +19,8 @@ TMP="${DATA_TMP:-../tmpdata}"
 SCOPE="${1:-all}"
 shift || true
 
+mkdir -p "$TMP"
+
 NO_BUILD=0
 for arg in "$@"; do
   case "$arg" in
