@@ -15,6 +15,7 @@ A [poi](https://github.com/poooi/poi) (v11 / v12) plugin that lists the remodel 
 - **Reminder on return to port**: after a sortie or expedition, a poi desktop notification tells you about every remodel form a favorited ship in any fleet now has the level for — even if you skipped the earlier remodel (a ship trained straight to Kai Ni level is reminded about both Kai and Kai Ni). Level only (materials ignored); once per ship and target form. Turn it off in the plugin settings. The panel does not need to be open.
 - **Equipment lookup**: find equipment by Chinese name, Japanese name or `#id`, then see which ships grant it on remodel and whether you already own it.
 - Favorite / hide ships, and back up favorites, hidden flags and target forms as portable JSON.
+- **Update data in place**: the footer's **Update data** button (also under Settings → About) downloads a prebuilt data bundle, validates it, and enables it without waiting for a plugin release. Failures keep the current data; **Restore built-in data** clears the downloaded cache. Data source and date are shown in Settings → About.
 - Keyboard friendly: overlays close with Esc; steps, toggles and stars are reachable with Tab / Enter / Space.
 
 ## Install
@@ -27,21 +28,25 @@ Keep the entry point as `index.es` (don't rename it to `index.js`), and don't pu
 
 ## Data
 
-Remodel chains, levels, steel and ammo come from the game's own `api_start2` (`api_mst_ship`); steel / ammo prefer the game values and fall back to the wiki only when the game value is 0. Item materials (blueprint, action report, catapult, gun / aircraft / armament materials, new technology, factory resources, devmats, buckets, consumed equipment) come from the Chinese KanColle wiki module `模块:舰娘数据`, with the English wiki filling in forms the Chinese module is missing. Everything is baked into `index.es` at build time — the panel makes no network requests.
+Remodel chains, levels, steel and ammo come from the game's own `api_start2` (`api_mst_ship`); steel / ammo prefer the game values and fall back to the wiki only when the game value is 0. Item materials (blueprint, action report, catapult, gun / aircraft / armament materials, new technology, factory resources, devmats, buckets, consumed equipment) come from the Chinese KanColle wiki module `模块:舰娘数据`, with the English wiki filling in forms the Chinese module is missing. Everything is baked into `index.es` at build time; the panel only reaches the network when you click **Update data**, which downloads a prebuilt bundle (jsDelivr primary, raw.githubusercontent fallback) for the six static tables.
+
+A GitHub Actions workflow (`.github/workflows/data.yml`) rebuilds and validates the bundle every week and publishes it as `dist-data.json` on the orphan `data` branch. The plugin only downloads and validates that file — Lua parsing stays in the Python pipeline under `tools/`. Updates only refresh the wiki-derived tables; changed plugin logic still requires a new release.
 
 ## Limitations
 
 - Downgrade remodels (Yamato Kai Ni ⇄ Kai Ni Ju, Yūbari Kai Ni ⇄ Kai Ni Toku, …) are neither listed nor counted.
 - Equipment lookup covers remodel rewards only, not development or improvement results.
 - Ship names stay Japanese — this plugin does not translate them (use a translation plugin for that).
+- Online data updates refresh the wiki-derived tables only and are manual (no background polling). A bundle must pass validation — matching schema, valid rows, entry counts at least 90% of built-in (and at least 500 forms), under 2 MB — or it is rejected and current data is kept.
+- jsDelivr is the primary download host and caches branch content for a while, so right after a rebuild it may briefly serve the previous bundle and report “Already up to date”; the raw.githubusercontent fallback is slower on some networks. The 10-second request timeout is an idle timeout (no data flowing), not a cap on total download time.
 
 ## Development
 
 ```bash
 npm ci
 npm run build   # index.es / index.es.map
-npm test        # remodel chain, prefs, i18n, equipment lookup, render smoke
-npm run data    # refresh wiki data (needs Python + network)
+npm test        # remodel chain, prefs, i18n, equipment lookup, data layer/update, render smoke
+npm run data    # refresh wiki data (needs Python + network; also packs the runtime bundle)
 ```
 
 Detailed UI notes and the data pipeline are in the Chinese README: [README.zh-CN.md](README.zh-CN.md).

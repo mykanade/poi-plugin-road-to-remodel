@@ -9,6 +9,7 @@ const targets = [
   { entryPoints: ['test/equip.js'], outfile: 'test/equip.cjs' },
   { entryPoints: ['test/prefs.js'], outfile: 'test/prefs.cjs' },
   { entryPoints: ['test/readynotify.js'], outfile: 'test/readynotify.cjs' },
+  { entryPoints: ['test/update.js'], outfile: 'test/update.cjs' },
 ]
 
 for (const t of targets) {
@@ -32,6 +33,8 @@ try {
   require('./prefs.cjs')
   require('./readynotify.cjs')
   require('./out.cjs')
+  // 异步流程（假传输的 Promise）在模块求值后继续跑完；放最后避免全局 mock 干扰其他测试
+  require('./update.cjs')
 } finally {
   for (const { outfile } of targets) rmSync(outfile, { force: true })
 }

@@ -146,6 +146,21 @@ const ZH = {
   'foot.dataDate': '数据 {d}',
   'foot.dataDateTip': '改造数据的抓取日期：{d}（共 {n} 条）。超过 120 天会标黄，届时建议刷新数据',
 
+  'data.update': '更新数据',
+  'data.updateTip': '下载最新数据包：校验通过才启用，失败会保留现有数据',
+  'data.updating': '更新中…',
+  'data.updated': '已更新至 {d}',
+  'data.latest': '已是最新',
+  'data.failed': '更新失败',
+  'data.failedTip': '更新失败，已保留现有数据：{msg}',
+  'data.restored': '已恢复内置数据',
+  'data.restore': '恢复内置数据',
+  'data.restoreTip': '清除下载的数据缓存，改用随插件打包的数据',
+  'data.source': '当前数据：{src}（{d}）',
+  'data.sourceBuiltin': '内置',
+  'data.sourceOnline': '在线',
+  'data.tip': '在线更新只在你点按钮时进行：下载预构建数据包，校验通过后整包启用；任何一步失败都会保留现有数据。',
+
   'hidden.count': '已隐藏 {n} 艘',
   'hidden.all': '全部恢复',
 

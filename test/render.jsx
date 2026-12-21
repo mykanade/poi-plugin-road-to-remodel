@@ -11,7 +11,7 @@ import { PrefsPanel } from '../src/prefspanel'
 import { SettingsPanel } from '../src/settings'
 import { applyPrefs, loadUI } from '../src/store'
 import { MAT_ICON } from '../src/icons'
-import { WIKI_REMODEL } from '../src/util'
+import { getData } from '../src/dataset'
 
 const $ships = {
   9: {
@@ -689,14 +689,19 @@ for (const [label, needle] of [
 }
 // 页脚数据日期：跟着 _meta.fetched 走，不能写死。刷数据后日期必须自动变，
 // 否则「数据 2026-11-29」会一直停在那天，比不显示更误导
-const fetchedAt = new Date(WIKI_REMODEL._meta.fetched)
+const fetchedAt = new Date(getData().remodelwiki._meta.fetched)
 const expectDate = `${fetchedAt.getFullYear()}-${String(fetchedAt.getMonth() + 1).padStart(2, '0')}-${String(fetchedAt.getDate()).padStart(2, '0')}`
-for (const [label, needle] of [
-  ['页脚数据日期', `>数据 ${expectDate}<`],
-  ['页脚来源名', '>舰娘百科<'],
-  ['数据日期独立成格', 'class="date"'],
+for (const [label, needle, src] of [
+  ['页脚数据日期', `>数据 ${expectDate}<`, html],
+  ['页脚来源名', '>舰娘百科<', html],
+  ['数据日期独立成格', 'class="date"', html],
+  ['页脚更新数据按钮', 'class="rmp-btn rmp-footbtn"', html],
+  ['设置页显示当前数据来源', '当前数据：内置（', setHtml],
+  ['设置页恢复内置按钮', '恢复内置数据', setHtml],
+  ['设置页更新按钮', '更新数据', setHtml],
+  ['设置页在线更新提示', '在线更新只在你点按钮时进行', setHtml],
 ]) {
-  if (html.indexOf(needle) < 0) {
+  if (src.indexOf(needle) < 0) {
     console.error('MISS:', label, needle)
     failed += 1
   }

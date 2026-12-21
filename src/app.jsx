@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 
+import { useDataUpdate, useDataVersion, updateStatusText } from './dataupdate'
 import { EmptyState } from './empty'
 import { getLang, initLang, setLang, stypeLabel, t } from './i18n'
 import { EquipSearch } from './equipsearch'
@@ -498,6 +499,9 @@ export function App() {
   const [matsOpen, setMatsOpen] = useState(false)
   const [eqOpen, setEqOpen] = useState(false)
   const [prefsOpen, setPrefsOpen] = useState(false)
+  // 数据版本号：在线更新 / 恢复内置后 +1，所有依赖 wiki 表的 memo 都要跟着失效
+  const dataVer = useDataVersion()
+  const dataUpdate = useDataUpdate()
 
   // 渲染期同步语言（setLang 只是赋值，重复调用无副作用），保证本轮 t() 就是新语言
   setLang(settings.lang)
@@ -546,7 +550,7 @@ export function App() {
       if (!$ships || !$shipUpgrades || !masterId) return []
       return buildChain(masterId, $ships, $shipUpgrades).map((s) => s.toId)
     },
-    [$ships, $shipUpgrades],
+    [$ships, $shipUpgrades, dataVer],
   )
 
   const hiddenSet = useMemo(() => {
@@ -645,6 +649,7 @@ export function App() {
     ownedShips,
     targets,
     ownedCounts,
+    dataVer,
   ])
 
   /**
@@ -944,8 +949,9 @@ export function App() {
   }, [visibleRows])
   // 母港数据到齐了没：连一艘能对上 master 的船都没有，就是还在等 api_start2
   const loaded = ownedTotal > 0
-  // 页脚的「数据日期」：静态数据的抓取日，算一次就够（不会在运行期变）
-  const dataMeta = useMemo(() => wikiDataMeta(), [])
+  // 页脚的「数据日期」：跟着当前生效的数据走（在线更新后要立刻变）
+  const dataMeta = useMemo(() => wikiDataMeta(), [dataVer])
+  const dataStatus = updateStatusText(dataUpdate, t)
 
   /* ---------------- 材料格子 ---------------- */
   // 「拥有 / 需求」在 4 列窄格里放不下 6 位数。是否折行由整条汇总统一决定：
@@ -1315,6 +1321,21 @@ export function App() {
               {t('foot.dataDate', { d: dataMeta.date })}
             </span>
           </>
+        ) : null}
+        <span>·</span>
+        <button
+          type="button"
+          className="rmp-btn rmp-footbtn"
+          onClick={dataUpdate.update}
+          disabled={dataUpdate.status === 'loading'}
+          title={t('data.updateTip')}
+        >
+          {t(dataUpdate.status === 'loading' ? 'data.updating' : 'data.update')}
+        </button>
+        {dataStatus ? (
+          <span className={`datamsg ${dataStatus.cls}`} title={dataStatus.title || undefined}>
+            {dataStatus.text}
+          </span>
         ) : null}
       </div>
 

@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 
 import { version as PKG_VERSION } from '../package.json'
+import { dataSource } from './dataset'
+import { useDataUpdate, useDataVersion, updateStatusText } from './dataupdate'
 import { LANGS, setLang, t } from './i18n'
 import { clearTargets, loadSettings, readTargets, saveSettings } from './store'
 import { CSS } from './styles'
+import { wikiDataMeta } from './util'
 
 /**
  * 开关行：整行是 <button role="switch">，点哪都算，Tab 也能到，空格 / 回车都能切。
@@ -33,6 +36,15 @@ function SwitchRow({ on, label, onToggle }) {
 export function SettingsPanel({ onClose, embedded, onOpenPrefs }) {
   const [settings, setSettings] = useState(loadSettings)
   const [targetCount, setTargetCount] = useState(() => Object.keys(readTargets()).length)
+  // 数据更新 / 恢复内置后 source 文案要立刻变
+  const dataVer = useDataVersion()
+  const dataUpdate = useDataUpdate()
+  const dataSrc = useMemo(() => dataSource(), [dataVer])
+  const dataDate = useMemo(
+    () => wikiDataMeta(Date.now(), { fetched: dataSrc.fetched, entries: dataSrc.entries }).date,
+    [dataSrc],
+  )
+  const dataStatus = updateStatusText(dataUpdate, t)
 
   // 面板内浮层按 Esc 关闭：和备份 / 装备反查两个浮层保持一致的手感。
   // 独立设置页（poi 的 settingsClass）没有 onClose，不注册。
@@ -184,6 +196,40 @@ export function SettingsPanel({ onClose, embedded, onOpenPrefs }) {
         <div className="rmp-sec">
           <div className="rmp-sech">{t('settings.about')}</div>
           <div className="rmp-setnote">{t('settings.aboutData')}</div>
+          <div className="rmp-setrow">
+            <span className="rmp-grow">
+              {t('data.source', {
+                src: t(dataSrc.kind === 'cache' ? 'data.sourceOnline' : 'data.sourceBuiltin'),
+                d: dataDate || '—',
+              })}
+            </span>
+          </div>
+          <div className="rmp-setrow rmp-datarow">
+            <button
+              type="button"
+              className="rmp-btn"
+              onClick={dataUpdate.update}
+              disabled={dataUpdate.status === 'loading'}
+              title={t('data.updateTip')}
+            >
+              {t(dataUpdate.status === 'loading' ? 'data.updating' : 'data.update')}
+            </button>
+            <button
+              type="button"
+              className="rmp-btn"
+              onClick={dataUpdate.restore}
+              disabled={dataSrc.kind !== 'cache' || dataUpdate.status === 'loading'}
+              title={t('data.restoreTip')}
+            >
+              {t('data.restore')}
+            </button>
+          </div>
+          {dataStatus ? (
+            <div className={`rmp-setmsg ${dataStatus.cls}`} title={dataStatus.title || undefined}>
+              {dataStatus.text}
+            </div>
+          ) : null}
+          <div className="rmp-sethint">{t('data.tip')}</div>
           <div className="rmp-sethint">{t('settings.version', { v: PKG_VERSION })}</div>
         </div>
       </div>

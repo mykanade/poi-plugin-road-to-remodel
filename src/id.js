@@ -17,6 +17,8 @@ export const UI_KEY = `${PLUGIN_ID}:ui:v1`
 export const LEGACY_UI_KEY = `${LEGACY_PLUGIN_ID}:ui:v1`
 export const SETTINGS_KEY = `${PLUGIN_ID}:settings:v1`
 export const LEGACY_SETTINGS_KEY = `${LEGACY_PLUGIN_ID}:settings:v1`
+/** 运行时数据缓存：插件内「更新数据」下载的预构建数据包（整包覆盖内置表） */
+export const DATA_CACHE_KEY = `${PLUGIN_ID}:data:v1`
 
 /**
  * 读一个键，新键没有就回退旧键，返回原始字符串（解析交给调用方）。

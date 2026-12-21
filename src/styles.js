@@ -354,6 +354,13 @@ export const CSS = `
 /* 数据日期：来源名可以被省略，日期不行——它决定「这份材料表还能不能信」 */
 .rmp-foot .date { flex:0 0 auto; opacity:.5; font-variant-numeric:tabular-nums; }
 .rmp-foot .date.stale { opacity:.95; color:var(--warn); }
+/* 页脚更新按钮：比工具栏按钮矮一点，和 11.5px 的页脚字对齐 */
+.rmp-foot .rmp-footbtn { flex:0 0 auto; height:18px; padding:0 6px; font-size:11px; }
+/* 状态文字可收缩：页脚是 nowrap + overflow:hidden，失败原因 / 更新日期正是最该
+   看到的信息，宁可省略也不能被挤出页面；完整文字在 title 里 */
+.rmp-foot .datamsg { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; opacity:.78; }
+.rmp-foot .datamsg.ok { color:var(--ok); opacity:.95; }
+.rmp-foot .datamsg.bad { color:var(--bad); opacity:.95; }
 
 /* ==========================================================================
    设置
@@ -375,6 +382,11 @@ export const CSS = `
   margin-bottom:7px; }
 .rmp-setrow { display:flex; align-items:center; gap:8px; padding:4px 0; font-size:13.5px; }
 .rmp-setrow .rmp-grow { min-width:0; }
+.rmp-datarow { justify-content:flex-end; flex-wrap:wrap; gap:6px; }
+.rmp-setmsg { margin-top:7px; padding:6px 8px; border-radius:7px; font-size:12px;
+  line-height:1.6; word-break:break-word; }
+.rmp-setmsg.ok { background:rgba(72,199,142,.13); border:1px solid rgba(72,199,142,.34); }
+.rmp-setmsg.bad { background:rgba(255,123,107,.12); border:1px solid rgba(255,123,107,.34); }
 /* 单选按钮组：替掉原生 select，四个语言一排放得下（420px 面板下每格约 90px） */
 .rmp-seg { display:flex; flex:1 1 auto; gap:2px; padding:2px; min-width:0;
   background:var(--softer); border:1px solid var(--line); border-radius:8px; }

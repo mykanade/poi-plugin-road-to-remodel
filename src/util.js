@@ -1,10 +1,4 @@
-import REWARDS from './data/rewards.json'
-import CONSISTENCY from './data/consistency.json'
-import DEV_TORCH from './data/devtorch.json'
-import NAMES from './data/names.json'
-import WIKI_REMODEL from './data/remodelwiki.json'
-
-export { REWARDS, DEV_TORCH, CONSISTENCY, NAMES, WIKI_REMODEL }
+import { getData } from './dataset'
 
 /** 材料定义：res = info.resources 下标（poi 的 resources 顺序：
  *  0 燃料 / 1 弹药 / 2 钢材 / 3 铝 / 4 高速建造材 / 5 高速修复材 / 6 开发资材 / 7 改修资材）；
@@ -127,7 +121,10 @@ const DATA_STALE_DAYS = 120
  * 只用于展示，不参与任何等级 / 材料计算——材料永远以 wiki 记录为准，跟日期无关。
  * 第二个参数只为测试注入 `_meta`，生产代码别传。
  */
-export function wikiDataMeta(now = Date.now(), meta = (WIKI_REMODEL && WIKI_REMODEL._meta) || {}) {
+export function wikiDataMeta(
+  now = Date.now(),
+  meta = (getData().remodelwiki && getData().remodelwiki._meta) || {},
+) {
   const at = meta && meta.fetched ? new Date(meta.fetched) : null
   const entries = (meta && meta.entries) || 0
   if (!at || Number.isNaN(at.getTime())) return { date: '', entries, days: 0, stale: false }
@@ -198,7 +195,7 @@ function fallbackDevmat(steel, blueprint) {
 }
 
 function devtorchOf(shipId) {
-  const v = DEV_TORCH[shipId]
+  const v = getData().devtorch[shipId]
   return v ? { devmat: v[0] || 0, torch: v[1] || 0 } : { devmat: 0, torch: 0 }
 }
 
@@ -276,6 +273,7 @@ function upgradeTargets(upgrades, fromId, depth) {
  * 每件装备列出「哪艘船在哪一步给」，如果那边自己再算一遍，迟早会和链上不一致。
  */
 export function stepOf(cur, to, upgrades, level, useWiki = true) {
+  const data = getData()
   const up = findUpgrade(upgrades, cur.api_id, to.api_id, level)
   const steel = cur.api_afterfuel || 0
   const ammo = cur.api_afterbull || 0
@@ -316,13 +314,13 @@ export function stepOf(cur, to, upgrades, level, useWiki = true) {
     revmat: 0,
     equipCost,
     otherCost: [],
-    reward: REWARDS[to.api_id] || null,
+    reward: data.rewards[to.api_id] || null,
   }
 
   // 道具类材料（图纸 / 详报 / 工厂资源 / 开发资材 / 消耗装备…）以舰娘百科
   // 「模块:舰娘数据」为准：游戏表里根本没有这些字段，只能靠 wiki。
   // 多分支形态先用 `fromId-toId` 精确键，普通情况用 `fromId` 键。
-  const table = WIKI_REMODEL.ships || {}
+  const table = (data.remodelwiki && data.remodelwiki.ships) || {}
   const wiki = table[`${cur.api_id}-${to.api_id}`] || table[cur.api_id]
   if (useWiki && wiki && wiki.toId === to.api_id) {
     // `src === 'en'` 是中文模块整条记录缺失、用英文 wiki 补的步骤。英文表只记了
@@ -391,9 +389,10 @@ export function buildChain(fromId, $ships, upgrades, maxSteps = 6, useWiki = tru
     // 已走过（环），或目标形态比当前更早（深度不变/更小）→ 回改步骤，到此为止
     if (seen[toId] || (depth[toId] || 0) <= (depth[cur.api_id] || 0)) break
 
+    const consistency = getData().consistency || {}
     steps.push({
       ...stepOf(cur, to, upgrades, level, useWiki),
-      rewardAlt: (CONSISTENCY[toId] && CONSISTENCY[toId].eq) || null,
+      rewardAlt: (consistency[toId] && consistency[toId].eq) || null,
     })
 
     seen[toId] = true
@@ -460,5 +459,6 @@ export function clampSteps(n, len) {
  */
 export function equipName(id, $equips) {
   const e = $equips && $equips[id]
-  return (e && e.api_name) || NAMES.eq[id] || ''
+  const names = getData().names || {}
+  return (e && e.api_name) || (names.eq && names.eq[id]) || ''
 }

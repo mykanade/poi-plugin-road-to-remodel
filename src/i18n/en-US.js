@@ -134,6 +134,21 @@ export default {
   'foot.dataDate': 'data {d}',
   'foot.dataDateTip': 'Remodel data was fetched on {d} ({n} entries). Turns amber after 120 days — refresh the data then',
 
+  'data.update': 'Update data',
+  'data.updateTip': 'Download the latest data bundle: enabled only after validation; existing data is kept on failure',
+  'data.updating': 'Updating…',
+  'data.updated': 'Updated to {d}',
+  'data.latest': 'Already up to date',
+  'data.failed': 'Update failed',
+  'data.failedTip': 'Update failed; existing data kept: {msg}',
+  'data.restored': 'Restored built-in data',
+  'data.restore': 'Restore built-in data',
+  'data.restoreTip': 'Clear the downloaded data cache and use the data bundled with this plugin',
+  'data.source': 'Data: {src} ({d})',
+  'data.sourceBuiltin': 'built-in',
+  'data.sourceOnline': 'online',
+  'data.tip': 'Online updates only run when you click the button: it downloads a prebuilt data bundle and enables it only after validation. Any failure keeps the existing data.',
+
   'hidden.count': '{n} hidden',
   'hidden.all': 'Restore all',
 

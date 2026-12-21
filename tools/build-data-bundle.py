@@ -22,6 +22,7 @@ schema 是**运行时校验版本**：插件只接受与自己 schema 相同的�
 import argparse
 import datetime
 import json
+import math
 import os
 import sys
 
@@ -100,8 +101,18 @@ def check_tables(tables):
     devtorch = tables["devtorch"]
     if not devtorch:
         errs.append("devtorch: 表为空")
-    if any(not isinstance(v, list) for v in devtorch.values()):
-        errs.append("devtorch: 每个条目的值必须是数组")
+    for key, v in devtorch.items():
+        # 与插件 validateBundle 同一口径：每条必须是 [开发资材, 高速建造材] 两个有限数
+        if (
+            not isinstance(v, list)
+            or len(v) != 2
+            or any(
+                isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x)
+                for x in v
+            )
+        ):
+            errs.append("devtorch[%s]: 必须是两个数字的数组" % key)
+            break
 
     return errs
 

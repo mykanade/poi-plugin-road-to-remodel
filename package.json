@@ -1,6 +1,6 @@
 {
   "name": "poi-plugin-road-to-remodel",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "改造计划：汇总所持舰娘的改造等级与材料需求，可按目标形态核算、筛选 / 排序 / 隐藏，并支持中文装备名反查",
   "main": "index.es",
   "//files": "入口必须是 index.es：poi 12 对 .es 走 require() + babel hook，能拿到顶层 reactClass，且 react 由 poi 主程序提供（插件目录里不能有自己的 react，否则两个 React 实例、hooks 直接崩）。src / build.mjs 留给人读或重建；tools/ 不进包——抓数据要 python 和网络，装机端跑不了，还会把 _data 缓存一起打进去。",

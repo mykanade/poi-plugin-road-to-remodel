@@ -135,6 +135,21 @@ export default {
   'foot.dataDate': 'データ {d}',
   'foot.dataDateTip': '改装データの取得日：{d}（全 {n} 件）。120 日を超えると黄色で表示されます',
 
+  'data.update': 'データ更新',
+  'data.updateTip': '最新のデータパックを取得：検証に通ったときだけ有効化し、失敗時は現在のデータを保持します',
+  'data.updating': '更新中…',
+  'data.updated': '{d} に更新しました',
+  'data.latest': '最新です',
+  'data.failed': '更新に失敗しました',
+  'data.failedTip': '更新に失敗しました（現在のデータは保持）：{msg}',
+  'data.restored': '内蔵データに戻しました',
+  'data.restore': '内蔵データに戻す',
+  'data.restoreTip': 'ダウンロードしたデータキャッシュを削除し、プラグイン同梱のデータを使います',
+  'data.source': '現在のデータ：{src}（{d}）',
+  'data.sourceBuiltin': '内蔵',
+  'data.sourceOnline': 'オンライン',
+  'data.tip': 'オンライン更新はボタンを押したときだけ実行します：ビルド済みデータパックを取得し、検証に通ったらパック全体を有効化します。失敗時は現在のデータを保持します。',
+
   'hidden.count': '{n} 隻を非表示',
   'hidden.all': 'すべて戻す',
 

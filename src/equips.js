@@ -1,6 +1,4 @@
-import REWARDS from './data/rewards.json'
-import EQUIPCN from './data/equipcn.json'
-import NAMES from './data/names.json'
+import { dataVersion, getData } from './dataset'
 import { findUpgrade, formDepths, stepOf } from './util'
 
 /**
@@ -16,16 +14,17 @@ import { findUpgrade, formDepths, stepOf } from './util'
  * 恰好编号 91 的那件装备。
  */
 
-const CN = EQUIPCN.n || {}
 
 /** 装备中文名（中文 wiki 没有收录时返回空串） */
 export function equipCN(id) {
-  return CN[String(id)] || ''
+  const cn = (getData().equipcn && getData().equipcn.n) || {}
+  return cn[String(id)] || ''
 }
 
 /** 装备日文名（内置表；母港数据到齐时界面应优先用母港的 api_name） */
 export function equipJP(id) {
-  return NAMES.eq[String(id)] || ''
+  const eq = (getData().names && getData().names.eq) || {}
+  return eq[String(id)] || ''
 }
 
 /**
@@ -72,10 +71,15 @@ function digitize(s) {
 }
 
 let INDEX = null
+let INDEX_VER = -1
 
 function index() {
-  if (INDEX) return INDEX
-  const ids = new Set(Object.keys(CN).concat(Object.keys(NAMES.eq)))
+  const ver = dataVersion()
+  if (INDEX && INDEX_VER === ver) return INDEX
+  const data = getData()
+  const cnMap = (data.equipcn && data.equipcn.n) || {}
+  const jpMap = (data.names && data.names.eq) || {}
+  const ids = new Set(Object.keys(cnMap).concat(Object.keys(jpMap)))
   const out = []
   for (const id of ids) {
     const cn = equipCN(id)
@@ -98,6 +102,7 @@ function index() {
   }
   out.sort((a, b) => a.id - b.id)
   INDEX = out
+  INDEX_VER = ver
   return out
 }
 
@@ -141,16 +146,18 @@ export function searchEquip(query, limit = 20) {
 /* 来源索引：equipId → [{ 前置形态, 目标形态, 等级, 材料, 星级 }]      */
 /* ------------------------------------------------------------------ */
 
-const SOURCES = { ref: null, upg: null, map: {} }
+const SOURCES = { ref: null, upg: null, ver: -1, map: {} }
 
 function buildSources($ships, upgrades) {
+  const ver = dataVersion()
   if (!$ships) {
     SOURCES.ref = null
     SOURCES.upg = null
+    SOURCES.ver = ver
     SOURCES.map = {}
     return SOURCES
   }
-  if (SOURCES.ref === $ships && SOURCES.upg === upgrades) return SOURCES
+  if (SOURCES.ref === $ships && SOURCES.upg === upgrades && SOURCES.ver === ver) return SOURCES
 
   // toId → 能改到它的前置形态（一次遍历，别在 REWARDS 里逐个全表搜）
   const backs = {}
@@ -164,10 +171,11 @@ function buildSources($ships, upgrades) {
   const depth = formDepths($ships)
 
   const map = {}
-  for (const toKey in REWARDS) {
+  const rewards = getData().rewards || {}
+  for (const toKey in rewards) {
     const to = $ships[toKey]
     if (!to) continue
-    const r = REWARDS[toKey]
+    const r = rewards[toKey]
     const ids = (r && r.i) || []
     if (!ids.length) continue
     for (const cur of backs[to.api_id] || []) {
@@ -205,6 +213,7 @@ function buildSources($ships, upgrades) {
   }
   SOURCES.ref = $ships
   SOURCES.upg = upgrades
+  SOURCES.ver = ver
   SOURCES.map = map
   return SOURCES
 }

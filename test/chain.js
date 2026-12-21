@@ -287,18 +287,58 @@ assert.strictEqual(gameOnlyStep.overseas, 1, '游戏表记了海外舰最新技�
 assert.strictEqual(gameOnlyStep.report, 2, '游戏表记了详报 2，不能被抹掉')
 assert.deepStrictEqual(gameOnlyStep.equipCost, [], '没有消耗装备时不凭空造出一条')
 
-/* 真实 Glorious 这一条：中文记录目前只填了等级 / 钢弹，材料栏尚空。
-   无论来源是中文记录还是英文兜底，等级、钢弹与「不凭空造消耗装备」不能变。 */
+/* 真实 Glorious 全链：中文 wiki 的 612 / 617 / 617b / 612b 四条记录都没有
+   `图纸` 键——这是「这一步不需要任何特殊道具」的正常写法，不是数据缺失。
+   查证：游戏 api_mst_shipupgrade 没有 1022 / 1027 / 741 / 740 的任何行；
+   日文 wiki 与英文 wiki 也都只写弹药 650 / 钢材 650（CV ⇄ BC 转换同样
+   只是 650 / 650）。所以除钢弹外全部为 0、没有消耗装备才是正确结果，
+   不要为了「补齐材料」去回退游戏表或硬塞图纸 / 开发资材。
+
+   Glorious 形态：1022(BC) → 1027(CV) lv10 → 741(改 CV) lv50 → 740(改 BC)
+   lv65；740 ⇄ 741 是回改，链走到 740 就停（不再把 741 算第二遍）。 */
+const gloChainShips = {
+  1022: { api_id: 1022, api_name: 'Glorious', api_stype: 8, api_afterlv: 10, api_aftershipid: '1027', api_afterfuel: 650, api_afterbull: 650 },
+  1027: { api_id: 1027, api_name: 'Glorious', api_stype: 11, api_afterlv: 50, api_aftershipid: '741', api_afterfuel: 650, api_afterbull: 650 },
+  741: { api_id: 741, api_name: 'Glorious改', api_stype: 11, api_afterlv: 65, api_aftershipid: '740', api_afterfuel: 650, api_afterbull: 650 },
+  740: { api_id: 740, api_name: 'Glorious改', api_stype: 8, api_afterlv: 65, api_aftershipid: '741', api_afterfuel: 650, api_afterbull: 650 },
+}
+const gloChain = buildChain(1022, gloChainShips, [], 6)
+assert.deepStrictEqual(
+  gloChain.map((s) => [s.fromId, s.toId, s.level]),
+  [
+    [1022, 1027, 10],
+    [1027, 741, 50],
+    [741, 740, 65],
+  ],
+  'Glorious 三步进阶链不能丢步，也不能把 740 ⇄ 741 的回改算进去',
+)
+for (const step of gloChain) {
+  assert.strictEqual(step.steel, 650, `Glorious ${step.fromId}→${step.toId} 钢材 650`)
+  assert.strictEqual(step.ammo, 650, `Glorious ${step.fromId}→${step.toId} 弹药 650`)
+  assert.strictEqual(step.blueprint, 0)
+  assert.strictEqual(step.report, 0)
+  assert.strictEqual(step.overseas, 0)
+  assert.strictEqual(step.catapult, 0)
+  assert.strictEqual(step.gunmat, 0)
+  assert.strictEqual(step.airmat, 0)
+  assert.strictEqual(step.devmat, 0)
+  assert.strictEqual(step.torch, 0)
+  assert.strictEqual(step.factory, 0)
+  assert.deepStrictEqual(step.equipCost, [], 'Glorious 没有消耗装备，不凭空造一条')
+}
+
+/* 带假游戏行的单步回归：英文兜底补录的行带显式 0 字段，同样不能造出消耗装备。 */
 const gloShips = {
-  1027: { api_id: 1027, api_name: 'Glorious', api_stype: 8, api_afterlv: 50, api_aftershipid: '741', api_afterfuel: 650, api_afterbull: 650 },
-  741: { api_id: 741, api_name: 'Glorious改', api_stype: 8, api_afterlv: 0, api_aftershipid: '0' },
+  1027: { api_id: 1027, api_name: 'Glorious', api_stype: 11, api_afterlv: 50, api_aftershipid: '741', api_afterfuel: 650, api_afterbull: 650 },
+  741: { api_id: 741, api_name: 'Glorious改', api_stype: 11, api_afterlv: 0, api_aftershipid: '0' },
 }
 const gloUpgrades = [
   { api_current_ship_id: 1027, api_id: 741, api_drawing_count: 0, api_tech_count: 1, api_upgrade_level: 50 },
 ]
 const gloStep = stepOf(gloShips[1027], gloShips[741], gloUpgrades, 50)
 assert.strictEqual(gloStep.level, 50)
-assert.strictEqual(gloStep.steel, 650, '钢弹仍以游戏表为准')
+assert.strictEqual(gloStep.steel, 650, '钢弹以游戏表为准')
+assert.strictEqual(gloStep.ammo, 650, '钢弹以游戏表为准')
 assert.strictEqual(gloStep.blueprint, 0)
 assert.deepStrictEqual(gloStep.equipCost, [], '没有消耗装备时不凭空造出一条')
 
