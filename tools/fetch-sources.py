@@ -4,6 +4,7 @@
 
   * 中文 wiki「模块:舰娘数据」→ shipdata.json     （舰名、改造图、初期装备）
   * KC3改 RemodelDb.js       → RemodelDb.js      （开发资材 / 高速建造材的兜底表）
+  * WCTF 舰船 / 装备表       → wctf_ships.nedb / wctf_items.nedb（图鉴号 → api id、装备名兜底）
 
 用法: python tools/fetch-sources.py [tmpdir]
 """
@@ -29,6 +30,19 @@ CN_PAGES = [("模块:舰娘数据", "shipdata.json")]
 
 KC3_FILES = [
     ("src/library/modules/RemodelDb.js", "RemodelDb.js"),
+]
+
+# WhoCallsTheFleet 的成品数据（app-db）。中文模块缺整条形态时靠图鉴号认回 api id，
+# 装备名兜底也用它；CI 是干净目录，必须自己下载，不能指望 tmpdata 里已有。
+WCTF_REPO = "TeamFleet/WhoCallsTheFleet"
+WCTF_MIRRORS = [
+    "https://raw.githubusercontent.com/%s/master/app-db/" % WCTF_REPO,
+    "https://ghproxy.net/https://raw.githubusercontent.com/%s/master/app-db/" % WCTF_REPO,
+    "https://cdn.jsdelivr.net/gh/%s@master/app-db/" % WCTF_REPO,
+]
+WCTF_FILES = [
+    ("ships.nedb", "wctf_ships.nedb"),
+    ("items.nedb", "wctf_items.nedb"),
 ]
 
 
@@ -108,6 +122,9 @@ def main():
 
     for name, filename in KC3_FILES:
         fetch([m + name for m in KC3_MIRRORS], os.path.join(tmp, filename), "KC3改 / " + name)
+
+    for name, filename in WCTF_FILES:
+        fetch([m + name for m in WCTF_MIRRORS], os.path.join(tmp, filename), "WCTF / " + name)
 
     print("done ->", tmp)
 

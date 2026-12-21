@@ -1,0 +1,95 @@
+name: Refresh data bundle
+
+# 每周重建运行时数据包：抓中文 / 英文 wiki 与辅助表 → 合并、体检、测试 →
+# 把 tools/_data/data-bundle.json 推到孤儿分支 data（只放 dist-data.json）。
+# 不碰 main 历史、不发 npm；插件里的「更新数据」按钮就是读 data 分支。
+on:
+  schedule:
+    # 每周一 04:23 北京时间（UTC 周日 20:23）
+    - cron: '23 20 * * 0'
+  workflow_dispatch:
+  push:
+    # 改动数据管线或数据表时也跑一次当自检
+    paths:
+      - '.github/workflows/data.yml'
+      - 'tools/build-data-bundle.py'
+      - 'tools/refresh.sh'
+      - 'tools/fetch-sources.py'
+      - 'tools/extract-data.py'
+      - 'tools/fetch-wiki-remodel.py'
+      - 'tools/fetch-en-wiki.py'
+      - 'tools/merge-data.py'
+      - 'tools/resolve-reward-names.py'
+      - 'tools/build-names.py'
+      - 'tools/audit-chains.py'
+      - 'tools/audit-sources.py'
+      - 'src/data/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHON: python3
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Refresh data and run tests
+        run: bash tools/refresh.sh ci --no-build
+
+      - name: Show bundle summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          p = "tools/_data/data-bundle.json"
+          d = json.load(open(p, encoding="utf-8"))
+          t = d["tables"]
+          rw = t["remodelwiki"]
+          print("## 数据包已重建")
+          print()
+          print("- schema: %s" % d["schema"])
+          print("- builtAt: %s" % d["builtAt"])
+          print("- 数据日期 (fetched): %s" % rw["_meta"]["fetched"])
+          print("- remodelwiki: %d 条 (enFallback %s)" % (len(rw["ships"]), rw["_meta"].get("enFallback")))
+          print("- rewards: %d 条, consistency: %d 条" % (len(t["rewards"]), len(t["consistency"])))
+          print("- equipcn: %d 条, names.eq: %d 条, devtorch: %d 条" % (
+              len(t["equipcn"]["n"]), len(t["names"]["eq"]), len(t["devtorch"])))
+          print("- bundle: %d bytes" % os.path.getsize(p))
+          PY
+
+      - name: Push bundle to data branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          bundle=tools/_data/data-bundle.json
+          test -s "$bundle"
+          tmp="$(mktemp -d)"
+          cp "$bundle" "$tmp/dist-data.json"
+          git -C "$tmp" init -q -b data
+          git -C "$tmp" config user.name "github-actions[bot]"
+          git -C "$tmp" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$tmp" add dist-data.json
+          git -C "$tmp" commit -q -m "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git -C "$tmp" push --force -q \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:refs/heads/data

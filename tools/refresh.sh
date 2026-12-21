@@ -2,9 +2,10 @@
 # 一条命令重建插件里的静态数据（会联网，全部可重复跑）
 #
 # 用法：
-#   bash tools/refresh.sh              # 全量：基础数据 → 合并 → 体检 → 测试 → 构建
-#   bash tools/refresh.sh ships        # 只刷舰娘 / 改造 / 赠送装备（中文 wiki 模块 + KC3 辅助表）
+#   bash tools/refresh.sh              # 全量：基础数据 → 合并 → 体检 → 打包 → 测试 → 构建
+#   bash tools/refresh.sh ships        # 只刷舰娘 / 改造 / 赠送装备（中文 wiki 模块 + KC3 / WCTF 辅助表）
 #   bash tools/refresh.sh en           # 只补英文 wiki（350 个模块，很慢，支持断点续传）
+#   bash tools/refresh.sh ci           # 定时任务用：先抓英文 wiki 再跑全量（不依赖旧缓存）
 #   bash tools/refresh.sh all --no-build
 #
 # 环境变量：
@@ -60,6 +61,8 @@ audit() {
 }
 
 finish() {
+  # 合成运行时数据包（供插件内更新按钮下载；产物在 tools/_data/ 下，不进仓库）
+  run "打包运行时数据" "$PY" tools/build-data-bundle.py
   run "跑测试" npm test --silent
   if [ "$NO_BUILD" -eq 0 ]; then
     run "构建 index.es" npm run build --silent
@@ -74,8 +77,12 @@ case "$SCOPE" in
     run "抓取英文 wiki 舰娘模块（断点续传，可反复执行）" "$PY" tools/fetch-en-wiki.py "$TMP"
     merge; finish
     ;;
+  ci)
+    run "抓取英文 wiki 舰娘模块（断点续传，可反复执行）" "$PY" tools/fetch-en-wiki.py "$TMP"
+    assets; merge; audit; finish
+    ;;
   *)
-    echo "用法：bash tools/refresh.sh [all|ships|en] [--no-build]" >&2
+    echo "用法：bash tools/refresh.sh [all|ships|en|ci] [--no-build]" >&2
     exit 2
     ;;
 esac
