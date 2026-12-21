@@ -246,26 +246,49 @@ assert.ok(asashimo, '朝霜改二（578）同理：目标形态 `378a` 也是空
 assert.strictEqual(asashimo.toId, 744)
 assert.strictEqual(asashimo.factory, 2)
 
-/* 目标形态整条缺记录：Glorious 的「改造后」写的是图鉴号 617，而中文模块里没有
+/* 目标形态整条缺记录：Glorious 的「改造后」写的是图鉴号 617，而中文模块里曾没有
    `["617"]` 这条记录（api 1027 = Glorious(CV)）。以前这一步整条被丢掉，界面上
-   只剩等级和钢弹。现在两级补漏都要盯住：
-     1. 中文记录本身是好的，617 靠 WCTF 图鉴号认回 api 1027 就能用；
-     2. 中文完全没有的步骤（1027 → 741）才用英文 wiki 补，等级仍取游戏值。 */
+   只剩等级和钢弹。两级补漏要一直盯住：
+     1. 中文记录本身在时，617 靠 WCTF 图鉴号认回 api 1027 就能用；
+     2. 中文完全没有的步骤（1027 → 741）才用英文 wiki 补，等级仍取游戏值。
+   中文模块 2026-12-19 补齐后，这几条转由中文提供（不再带 src: 'en'）。
+   所以这里只锁指向和等级，不把「来源是中文记录还是英文兜底」写死——
+   补录只该改变来源，不能改变改造走向。 */
 const glorious = WIKI.ships['1022']
-assert.ok(glorious, 'Glorious 基础形态必须有记录：目标形态 617 在中文模块里没有条目，别再整条扔掉')
+assert.ok(glorious, 'Glorious 基础形态必须有记录：目标形态 617 在中文模块里曾经没有条目，别再整条扔掉')
 assert.strictEqual(glorious.toId, 1027)
 assert.strictEqual(glorious.level, 10)
 assert.strictEqual(glorious.steel, 650)
 assert.strictEqual(glorious.ammo, 650)
 assert.notStrictEqual(glorious.src, 'en', '这条的中文记录是好的，不该被英文 wiki 覆盖')
 const gloriousKai = WIKI.ships['1027']
-assert.ok(gloriousKai, 'Glorious → Glorious改（1027 → 741）中文没有记录，应由英文 wiki 补')
+assert.ok(gloriousKai, 'Glorious → Glorious改（1027 → 741）不能丢：中文缺记录时由英文 wiki 兜底')
 assert.strictEqual(gloriousKai.toId, 741)
-assert.strictEqual(gloriousKai.src, 'en')
 assert.strictEqual(gloriousKai.level, 50, '等级以游戏表为准，不用英文 wiki 的 65')
+assert.ok(
+  gloriousKai.src === undefined || gloriousKai.src === 'en',
+  '来源只可能是中文记录（无 src）或英文兜底（src= en）',
+)
 
-/* 英文补录的步骤只填它记了的字段：英文表没有「海外舰最新技术」这一栏，
-   「没写」不等于「不要」，不能把游戏表里的值抹成 0。 */
+/* 中文 wiki 没有这一条时，材料全部回退到游戏表 / 阈值兜底，不能被空 wiki 抹成 0。
+   用不在 wiki 表里的假 ID，避免随 wiki 快照内容变化而漂移。 */
+const gameOnlyShips = {
+  9901: { api_id: 9901, api_name: '测试甲', api_stype: 8, api_afterlv: 50, api_aftershipid: '9902', api_afterfuel: 650, api_afterbull: 650 },
+  9902: { api_id: 9902, api_name: '测试乙', api_stype: 8, api_afterlv: 0, api_aftershipid: '0' },
+}
+const gameOnlyUpgrades = [
+  { api_current_ship_id: 9901, api_id: 9902, api_drawing_count: 0, api_tech_count: 1, api_report_count: 2, api_upgrade_level: 50 },
+]
+const gameOnlyStep = stepOf(gameOnlyShips[9901], gameOnlyShips[9902], gameOnlyUpgrades, 50)
+assert.strictEqual(gameOnlyStep.level, 50)
+assert.strictEqual(gameOnlyStep.steel, 650, '钢弹仍以游戏表为准')
+assert.strictEqual(gameOnlyStep.blueprint, 0)
+assert.strictEqual(gameOnlyStep.overseas, 1, '游戏表记了海外舰最新技术 1，不能被抹掉')
+assert.strictEqual(gameOnlyStep.report, 2, '游戏表记了详报 2，不能被抹掉')
+assert.deepStrictEqual(gameOnlyStep.equipCost, [], '没有消耗装备时不凭空造出一条')
+
+/* 真实 Glorious 这一条：中文记录目前只填了等级 / 钢弹，材料栏尚空。
+   无论来源是中文记录还是英文兜底，等级、钢弹与「不凭空造消耗装备」不能变。 */
 const gloShips = {
   1027: { api_id: 1027, api_name: 'Glorious', api_stype: 8, api_afterlv: 50, api_aftershipid: '741', api_afterfuel: 650, api_afterbull: 650 },
   741: { api_id: 741, api_name: 'Glorious改', api_stype: 8, api_afterlv: 0, api_aftershipid: '0' },
@@ -276,8 +299,7 @@ const gloUpgrades = [
 const gloStep = stepOf(gloShips[1027], gloShips[741], gloUpgrades, 50)
 assert.strictEqual(gloStep.level, 50)
 assert.strictEqual(gloStep.steel, 650, '钢弹仍以游戏表为准')
-assert.strictEqual(gloStep.blueprint, 0, '英文 wiki 写了 0 就是不要图纸')
-assert.strictEqual(gloStep.overseas, 1, '英文 wiki 没记海外舰最新技术，不能抹掉游戏表的 1')
+assert.strictEqual(gloStep.blueprint, 0)
 assert.deepStrictEqual(gloStep.equipCost, [], '没有消耗装备时不凭空造出一条')
 
 console.log('chain tests OK')

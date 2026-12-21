@@ -15,11 +15,16 @@ import FULL from './ships-full.json'
 
 /* ---------- 1. 名字与编号 ---------- */
 
-assert.strictEqual(equipCN(36), '九一式穿甲弹', '36 号的中文名应来自中文 wiki')
+const name36 = equipCN(36)
+assert.ok(
+  name36 === '九一式穿甲弹' || name36 === '九一式彻甲弹',
+  '36 号的中文名应来自中文 wiki（中文 wiki 用过「穿甲弹 / 彻甲弹」两种写法）：' + name36,
+)
 assert.strictEqual(equipCN(99999), '', '没收录的编号返回空串，不能抛错')
 
-assert.strictEqual(searchEquip('九一')[0].id, 36, '中文前缀应命中九一式穿甲弹')
-assert.ok(searchEquip('穿甲弹').some((e) => e.id === 36), '中文包含匹配')
+assert.strictEqual(searchEquip('九一')[0].id, 36, '中文前缀应命中九一式')
+assert.ok(searchEquip('甲弹').some((e) => e.id === 36), '中文包含匹配')
+assert.ok(searchEquip(name36).some((e) => e.id === 36), '用当前中文全名应命中自身')
 
 // 汉字数字折叠：搜 91 也要能找到「九一式」
 assert.ok(searchEquip('91').some((e) => e.id === 36), '91 → 九一')

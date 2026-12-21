@@ -24,6 +24,8 @@ on:
       - 'tools/audit-chains.py'
       - 'tools/audit-sources.py'
       - 'src/data/**'
+      - 'test/**'
+      - 'package.json'
 
 permissions:
   contents: write
