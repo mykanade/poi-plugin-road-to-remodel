@@ -1,6 +1,24 @@
 import { rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { buildSync } from 'esbuild'
+
+// Python 工具脚本的解析测试：找得到 python 就跑，找不到只提示不失败
+// （npm test 对只装了 Node 的环境仍可运行；CI 有 setup-python，一定会跑）
+function runPythonTests() {
+  const candidates = [process.env.PYTHON, 'python3', 'python'].filter(Boolean)
+  for (const py of candidates) {
+    const r = spawnSync(py, ['test/py_fetch_wiki_remodel.py'], { stdio: 'inherit' })
+    if (r.error && r.error.code === 'ENOENT') continue
+    if (r.status !== 0) {
+      throw new Error(`python tests failed (${py}, exit ${r.status})`)
+    }
+    return
+  }
+  console.warn('⚠ 未找到 python，跳过 fetch-wiki-remodel 解析测试')
+}
+
+runPythonTests()
 
 const targets = [
   { entryPoints: ['test/render.jsx'], outfile: 'test/out.cjs' },

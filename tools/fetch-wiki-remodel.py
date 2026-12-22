@@ -63,16 +63,8 @@ TOKEN_MAP = {
     "改修资材": "revmat",
 }
 
-# 这些是改造时会被「吃掉」的装备，不是道具栏里的 useitem。
-# wiki 会把星数写在名字里，例如 熟练瞭望员(★MAX)x2。
-EQUIP_PREFIXES = (
-    "熟练瞭望员",
-    "熟練見張員",
-    "21号对空电探",
-    "22号对水上电探",
-    "新型高温高压缶",
-    "新型高温高压锅炉",
-)
+# 道具 / 资材以外的 `名字xN` token（没在 TOKEN_MAP 里）都视为改造时被吃掉的装备；
+# 不要再加装备白名单——新装备若漏判，材料汇总会静默少算。
 
 
 def fetch_wikitext(cache=None):
@@ -141,6 +133,13 @@ def parse_ships(text):
 
 
 def parse_materials(text):
+    """拆 wiki 「图纸」字段里的 `名字x数量` token。
+
+    先查道具表 TOKEN_MAP：命中的算道具 / 资材；没命中但带 `xN` 的一律算
+    「消耗的装备」（wiki 会把星数写进名字，例如 熟练瞭望员(★MAX)x2）。
+    不维护装备白名单：以后新改造要吃新装备时自动识别，不会再悄悄落到
+    `other` 里、被材料汇总漏掉。没带 `xN` 的异常 token 仍进 `other` 并告警。
+    """
     out = {"equipCost": [], "other": []}
     if not text:
         return out
@@ -150,14 +149,11 @@ def parse_materials(text):
             out["other"].append(token)
             continue
         name, count = m.group(1), int(m.group(2))
-        if name.startswith(EQUIP_PREFIXES):
-            out["equipCost"].append({"name": name, "n": count})
-            continue
         key = TOKEN_MAP.get(name)
         if key:
             out[key] = out.get(key, 0) + count
         else:
-            out["other"].append(token)
+            out["equipCost"].append({"name": name, "n": count})
     return out
 
 

@@ -10,6 +10,7 @@ import {
   clampSteps,
   maskHit,
   matMask,
+  sumEquipCost,
   sumSteps,
   stepOf,
   wikiDataMeta,
@@ -341,5 +342,35 @@ assert.strictEqual(gloStep.steel, 650, '钢弹以游戏表为准')
 assert.strictEqual(gloStep.ammo, 650, '钢弹以游戏表为准')
 assert.strictEqual(gloStep.blueprint, 0)
 assert.deepStrictEqual(gloStep.equipCost, [], '没有消耗装备时不凭空造出一条')
+
+/* 2026-12 新增改造吃的新装备（旧白名单之外）必须进 equipCost 并汇入总表，
+   不能落进 other 被材料汇总漏掉。399 伊58改 → 754 伊58改，wiki 行在
+   src/data/remodelwiki.json。 */
+const newCostShips = {
+  399: { api_id: 399, api_name: '伊58改', api_stype: 13, api_afterlv: 84, api_aftershipid: '754', api_afterfuel: 480, api_afterbull: 380 },
+  754: { api_id: 754, api_name: '伊58改', api_stype: 13, api_afterlv: 0, api_aftershipid: '0' },
+}
+const i58Step = stepOf(newCostShips[399], newCostShips[754], [], 84)
+assert.deepStrictEqual(
+  i58Step.equipCost.map((e) => [e.name, e.n]),
+  [
+    ['潜水艇搭载电探&防水式望远镜', 2],
+    ['零式小型水上机(★+4以上)', 1],
+  ],
+  '399→754 的装备消耗要走 equipCost',
+)
+assert.deepStrictEqual(
+  sumEquipCost([i58Step]).map((e) => [e.name, e.n]),
+  [
+    ['潜水艇搭载电探&防水式望远镜', 2],
+    ['零式小型水上机(★+4以上)', 1],
+  ],
+  '装备消耗要进汇总',
+)
+
+const s246 = { api_id: 246, api_name: '五月雨改', api_stype: 2, api_afterlv: 57, api_aftershipid: '757', api_afterfuel: 170, api_afterbull: 270 }
+const s757 = { api_id: 757, api_name: '五月雨改二', api_stype: 2, api_afterlv: 0, api_aftershipid: '0' }
+const s246Step = stepOf(s246, s757, [], 57)
+assert.deepStrictEqual(s246Step.equipCost, [{ name: '25mm三连装机铳(★+2以上)', n: 3 }], '246→757 的 25mm 三连装要进 equipCost')
 
 console.log('chain tests OK')

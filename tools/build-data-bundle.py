@@ -82,6 +82,28 @@ def check_tables(tables):
             if not isinstance(row.get("level"), int):
                 errs.append("remodelwiki.ships[%s]: level 必须是整数" % key)
                 break
+            other = row.get("other")
+            if other:
+                # 带数量的非道具 token 现在都归 equipCost；还出现 other 说明
+                # wiki 写法变了或有没带 xN 的 token，材料汇总会漏，必须拦下
+                errs.append(
+                    "remodelwiki.ships[%s]: 存在未识别的材料 token %r（检查 TOKEN_MAP 或 wiki 原文）"
+                    % (key, other)
+                )
+                break
+            eq = row.get("equipCost")
+            if eq is not None:
+                if not isinstance(eq, list) or any(
+                    not isinstance(x, dict)
+                    or not isinstance(x.get("name"), str)
+                    or not x.get("name")
+                    or isinstance(x.get("n"), bool)
+                    or not isinstance(x.get("n"), int)
+                    or x.get("n") <= 0
+                    for x in eq
+                ):
+                    errs.append("remodelwiki.ships[%s]: equipCost 必须是 {name, n} 的非空数组" % key)
+                    break
 
     for name in ("rewards", "consistency"):
         t = tables[name]
